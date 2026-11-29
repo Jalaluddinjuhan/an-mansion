@@ -1,0 +1,18 @@
+const messages: Record<string, string> = {
+  invalid: "Check the values and try again.",
+  taken: "That unit code is already used.",
+  occupied: "This unit is not free from that date.",
+  toomuch: "Payment is more than the due amount.",
+  advance: "Not enough advance, or the amount is more than the due.",
+  haspayment: "This tenant has payments. Remove them first, or use End tenancy.",
+  file: "Only JPG, PNG, WEBP or PDF up to 4 MB. Nothing was saved.",
+  upload: "Photo upload failed, nothing was saved. Check BLOB_READ_WRITE_TOKEN, or save without a photo.",
+  saved: "Saved.",
+  created: "Rent created for the month.",
+};
+
+export function Message({ error, ok }: { error?: string; ok?: string }) {
+  const message = messages[error ?? ok ?? ""];
+  if (!message) return null;
+  return <p className={`mb-4 ${error ? "text-red-600" : "text-green-700"}`}>{message}</p>;
+}
