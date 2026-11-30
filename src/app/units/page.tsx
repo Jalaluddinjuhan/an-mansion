@@ -3,7 +3,8 @@ import { Nav } from "@/components/Nav";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { taka, today } from "@/lib/format";
-import { addAdvance, addUnit, changeRent, deleteTenancy, editAdvance, editTenancy, endTenancy, linkLogin, startTenancy } from "../rent-actions";
+import { addDocument, deleteDocument } from "../document-actions";
+import { addAdvance, addUnit, changeRent, changeStart, deleteTenancy, editAdvance, editTenancy, endTenancy, linkLogin, startTenancy } from "../rent-actions";
 
 const box = "rounded border bg-transparent p-2";
 const btn = "rounded bg-blue-700 px-3 py-2 text-white";
@@ -27,6 +28,7 @@ export default async function Units({ searchParams }: { searchParams: Promise<{ 
   const advances = admin ? await sql`
     select id, tenancy_id, type, amount, to_char(entry_date, 'DD Mon YYYY') as day
     from advances where type <> 'adjusted' order by entry_date, id` : [];
+  const documents = admin ? await sql`select id, tenancy_id, kind from tenant_documents order by id` : [];
   const logins = admin ? await sql`select id, name, username from users where role = 'tenant' and active` : [];
 
   return (
@@ -60,8 +62,14 @@ export default async function Units({ searchParams }: { searchParams: Promise<{ 
                         <label>Name <input name="tenant_name" defaultValue={t.tenant_name as string} required className={`${box} w-full`} /></label>
                         <label>Phone <input name="phone" defaultValue={(t.phone as string) ?? ""} className={`${box} w-full`} /></label>
                         <label>Rent <input name="rent" type="number" min="0" step="0.01" defaultValue={Number(t.latest_rent ?? 0)} required className={`${box} w-full`} /></label>
-                        <label>Start <input name="start_date" type="date" defaultValue={t.start_value as string} required className={`${box} w-full`} /></label>
-                        <button className={`${btn} sm:col-span-2`}>Save changes</button>
+                        <input type="hidden" name="start_date" value={t.start_value as string} />
+                        <button className={`${btn} sm:col-span-2`}>Save name, phone and rent</button>
+                      </form>
+                      <form action={changeStart} className="flex flex-wrap items-center gap-2">
+                        {back}<input type="hidden" name="tenancy_id" value={t.id as number} />
+                        <label className="flex items-center gap-2">Start date <input name="start_date" type="date" defaultValue={t.start_value as string} required className={box} /></label>
+                        <button className={btn}>Change start date</button>
+                        <span className="text-sm">Rent months before this date go to the previous tenant.</span>
                       </form>
                       {advances.filter((a) => a.tenancy_id === t.id).map((a) => (
                         <form key={a.id as number} action={editAdvance} className="flex flex-wrap items-center gap-2">
@@ -69,16 +77,36 @@ export default async function Units({ searchParams }: { searchParams: Promise<{ 
                           <span>Advance {a.type as string}, {a.day as string}</span>
                           <input name="amount" type="number" min="0" step="0.01" defaultValue={Number(a.amount)} required aria-label="Advance amount" className={`${box} w-32`} />
                           <button className={btn}>Correct</button>
-                          <span className="text-sm">0 removes it</span>
+                          <button name="remove" value="1" formNoValidate className="text-red-600 underline">Remove this entry</button>
                         </form>
                       ))}
                       <details>
                         <summary className="cursor-pointer text-red-600">Delete this tenant entry</summary>
+                        <p className="text-sm">Only for a wrong entry with no payments. For a tenant who left, use End tenancy.</p>
                         <form action={deleteTenancy}>
                           {back}<input type="hidden" name="tenancy_id" value={t.id as number} />
                           <button className="text-red-600 underline">Yes, delete {t.tenant_name as string} from {u.code as string}</button>
                         </form>
                       </details>
+                      <p className="mt-2 font-semibold">Documents (only admin can see)</p>
+                      {documents.filter((d) => d.tenancy_id === t.id).map((d) => (
+                        <div key={d.id as number} className="flex items-center gap-4">
+                          <a href={`/document/${d.id}`} target="_blank" className="underline">{d.kind as string}</a>
+                          <details className="text-sm">
+                            <summary className="cursor-pointer text-red-600">Delete</summary>
+                            <form action={deleteDocument}><input type="hidden" name="id" value={d.id as number} />
+                              <button className="text-red-600 underline">Yes, delete this file</button></form>
+                          </details>
+                        </div>
+                      ))}
+                      <form action={addDocument} className="flex flex-wrap gap-2">
+                        <input type="hidden" name="tenancy_id" value={t.id as number} />
+                        <select name="kind" aria-label="Document type" className={box}>
+                          <option>NID front</option><option>NID back</option><option>Agreement</option><option>Photo</option><option>Other</option>
+                        </select>
+                        <input name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required className={box} />
+                        <button className={btn}>Upload</button>
+                      </form>
                       <p className="mt-2 font-semibold">Other actions</p>
                       {!t.end && (
                         <>

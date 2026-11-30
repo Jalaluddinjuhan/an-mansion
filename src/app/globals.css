@@ -22,3 +22,7 @@ body {
   color: var(--foreground);
   font-family: system-ui, sans-serif;
 }
+
+@media print {
+  :root { --background: #ffffff; --foreground: #000000; }
+}

@@ -1,5 +1,6 @@
 "use server";
 
+import { del } from "@vercel/blob";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -261,7 +262,7 @@ export async function editTenancy(f: FormData) {
 export async function editAdvance(f: FormData) {
   const admin = await requireUser("admin");
   const id = num(f, "advance_id", 1);
-  const amount = num(f, "amount");
+  const amount = f.get("remove") ? 0 : num(f, "amount");
   // entries made by a payment are changed from the Rent page; advance held must not go below 0
   const check = await db()`
     select a.id from advances a
@@ -280,6 +281,7 @@ export async function editAdvance(f: FormData) {
 export async function deleteTenancy(f: FormData) {
   const admin = await requireUser("admin");
   const id = num(f, "tenancy_id", 1);
+  const files = await db()`select file_url from tenant_documents where tenancy_id = ${id}`;
   const [row] = await db()`
     with ok as (
       select id from tenancies t where t.id = ${id} and not exists (
@@ -289,6 +291,65 @@ export async function deleteTenancy(f: FormData) {
     ), r as (delete from rent_rates where tenancy_id in (select id from ok))
     delete from tenancies where id in (select id from ok) returning id`;
   if (!row) back(f, "error=haspayment");
+  for (const x of files) {
+    try { await del(x.file_url as string); } catch (e) { console.error(e); }
+  }
   await log(admin.id, "delete", "tenancies", id);
+  back(f, "ok=saved");
+}
+
+// Move the date a tenant moved in. Rent months move between this tenant and the one before.
+export async function changeStart(f: FormData) {
+  const admin = await requireUser("admin");
+  const id = num(f, "tenancy_id", 1);
+  const start = date(f, "start_date");
+  const month = start.slice(0, 7) + "-01";
+  const sql = db();
+  const [t] = await sql`select unit_id, to_char(start_date, 'YYYY-MM-DD') as start,
+    to_char(end_date, 'YYYY-MM-DD') as end from tenancies where id = ${id}`;
+  if (!t || (t.end && start > t.end)) back(f, "error=invalid");
+  const [prev] = await sql`select id, to_char(start_date, 'YYYY-MM-DD') as start from tenancies
+    where unit_id = ${t.unit_id} and id <> ${id} and start_date < ${t.start}::date
+    order by start_date desc limit 1`;
+  const prevId = (prev?.id as number) ?? 0;
+  if (prev && month.slice(0, 7) <= (prev.start as string).slice(0, 7)) back(f, "error=prevtenant");
+
+  // months that would change hands
+  const moved = await sql`select c.id, c.tenancy_id,
+      exists (select 1 from payments p where p.charge_id = c.id and p.method = 'advance') as from_advance
+    from charges c
+    where (c.tenancy_id = ${id} and c.month < ${month}::date)
+       or (c.tenancy_id = ${prevId} and c.month >= ${month}::date)`;
+  if (moved.some((c) => c.from_advance)) back(f, "error=advancemonth");
+  if (!prev && moved.length) back(f, "error=nobefore");
+  const later = start > (t.start as string);
+
+  const rebuild = (tid: number) => [
+    sql`delete from rent_rates where tenancy_id = ${tid}
+      and effective_from <= (select max(month) from charges where tenancy_id = ${tid} and type = 'rent')`,
+    sql`insert into rent_rates (tenancy_id, amount, effective_from)
+      select ${tid}::int, amount,
+        case when n = 1 then (select date_trunc('month', start_date)::date from tenancies where id = ${tid}) else month end
+      from (select month, amount, lag(amount) over (order by month) as before,
+              row_number() over (order by month) as n
+            from charges where tenancy_id = ${tid} and type = 'rent') x
+      where before is distinct from amount
+      on conflict (tenancy_id, effective_from) do update set amount = excluded.amount`,
+  ];
+
+  await sql.transaction([
+    sql`update tenancies set end_date = case when end_date >= ${start}::date or ${later}::boolean
+        then ${start}::date - 1 else end_date end where id = ${prevId}`,
+    sql`update tenancies set start_date = ${start}::date where id = ${id}`,
+    sql`update charges set tenancy_id = case when month < ${month}::date then ${prevId}::int else ${id}::int end
+      where (tenancy_id = ${id} and month < ${month}::date)
+         or (tenancy_id = ${prevId} and month >= ${month}::date)`,
+    sql`update rent_rates set effective_from = ${month}::date
+      where tenancy_id = ${id} and not exists (select 1 from charges where tenancy_id = ${id} and type = 'rent')
+        and effective_from = date_trunc('month', ${t.start}::date)::date`,
+    ...rebuild(id),
+    ...(prevId ? rebuild(prevId) : []),
+  ]);
+  await log(admin.id, "change start date", "tenancies", id);
   back(f, "ok=saved");
 }

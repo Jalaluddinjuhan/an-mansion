@@ -18,6 +18,10 @@ export default async function MyAccount() {
     join units u on u.id = t.unit_id
     where t.user_id = ${user.id}
     order by c.month desc`;
+  const paid = await sql`
+    select p.id, p.amount, p.method, to_char(p.paid_on, 'DD Mon YYYY') as day, c.type
+    from payments p join charges c on c.id = p.charge_id join tenancies t on t.id = c.tenancy_id
+    where t.user_id = ${user.id} order by p.paid_on desc, p.id desc`;
   const due = rows.reduce((n, r) => n + Number(r.due), 0);
 
   return (
@@ -37,6 +41,13 @@ export default async function MyAccount() {
         </tbody>
       </table>
       {!rows.length && <p className="mt-3">Nothing to show yet.</p>}
+      <h2 className="mt-6 mb-2 text-lg font-semibold">Receipts</h2>
+      {paid.map((p) => (
+        <p key={p.id as number} className="border-t py-2">
+          {p.day as string} · {p.type as string} · {taka(p.amount)}
+          <a href={`/payment/${p.id}`} className="float-right underline">Receipt</a>
+        </p>
+      ))}
     </main>
   );
 }

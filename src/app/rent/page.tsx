@@ -61,6 +61,7 @@ export default async function Rent({ searchParams }: { searchParams: Promise<{ m
             {payments.filter((p) => p.charge_id === c.id).map((p) => (
               <div key={p.id as number} className="flex items-center gap-3 text-sm">
                 <span>{taka(p.amount)} on {p.day as string} ({p.method as string})</span>
+                <a href={`/payment/${p.id}`} className="underline">Receipt</a>
                 {admin && (
                   <details>
                     <summary className="cursor-pointer underline">Remove</summary>

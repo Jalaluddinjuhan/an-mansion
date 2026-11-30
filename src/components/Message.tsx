@@ -7,6 +7,10 @@ const messages: Record<string, string> = {
   haspayment: "This tenant has payments. Remove them first, or use End tenancy.",
   file: "Only JPG, PNG, WEBP or PDF up to 4 MB. Nothing was saved.",
   upload: "Photo upload failed, nothing was saved. Check BLOB_READ_WRITE_TOKEN, or save without a photo.",
+  document: "Choose a JPG, PNG, WEBP or PDF file up to 4 MB.",
+  prevtenant: "The date must be at least one month after the previous tenant started.",
+  nobefore: "There is rent before this date and no earlier tenant to give it to.",
+  advancemonth: "A month that would move was paid from advance. Remove that payment first.",
   saved: "Saved.",
   created: "Rent created for the month.",
 };
@@ -14,5 +18,5 @@ const messages: Record<string, string> = {
 export function Message({ error, ok }: { error?: string; ok?: string }) {
   const message = messages[error ?? ok ?? ""];
   if (!message) return null;
-  return <p className={`mb-4 ${error ? "text-red-600" : "text-green-700"}`}>{message}</p>;
+  return <p role="status" className={`sticky top-2 z-10 mb-4 rounded border bg-background p-3 ${error ? "text-red-600" : "text-green-700"}`}>{message}</p>;
 }
