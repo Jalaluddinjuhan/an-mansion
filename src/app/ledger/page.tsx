@@ -2,7 +2,7 @@ import { Message } from "@/components/Message";
 import { Nav } from "@/components/Nav";
 import { PrintButton } from "@/components/PrintButton";
 import { requireUser } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { db, isLocalDb } from "@/lib/db";
 import { taka } from "@/lib/format";
 import { CREDIT_FIELDS, DEBIT_FIELDS, MONTH_NAMES, NUMERIC_FIELDS, loadLedger, type ComputedMonth } from "@/lib/ledger";
 import { clearMonth, saveMeta, saveMonth, syncNow } from "../ledger-actions";
@@ -56,7 +56,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
     <main className="mx-auto max-w-[1600px] p-4">
       <Nav user={user} />
       <h1 className="mb-1 text-2xl font-semibold">A.N. Mansion — Sheet Ledger</h1>
-      <p className="mb-4 text-sm">Accounts.xlsx ↔ site auto-sync · {ledger.months[0]?.year}–{ledger.months.at(-1)?.year}</p>
+      <p className="mb-4 text-sm">{isLocalDb() ? "Accounts.xlsx ↔ site auto-sync" : "Online database"} · {ledger.months[0]?.year}–{ledger.months.at(-1)?.year}</p>
       <Message ok={params.ok} error={params.error} />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-5 print:hidden">
@@ -77,7 +77,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
             className={`rounded border px-3 py-1 ${y === year ? "bg-blue-700 text-white" : ""}`}>{y}</a>
         ))}
         <span className="ml-auto flex flex-wrap gap-3">
-          {admin && (
+          {admin && isLocalDb() && (
             <form action={syncNow}>
               <input type="hidden" name="year" value={year} />
               <button className="rounded border px-3 py-2">Sync Excel now</button>
