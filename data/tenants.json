@@ -1,0 +1,6 @@
+{
+  "tenants": [
+    { "unit": "B1", "name": "Family (Kamal)", "start_date": "2026-11-01" },
+    { "unit": "C1", "name": "Bachelor (Samad + Sanim + Topu)", "start_date": "2026-10-01" }
+  ]
+}

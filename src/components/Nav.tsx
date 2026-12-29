@@ -8,6 +8,7 @@ export function Nav({ user }: { user: User }) {
       {user.role !== "tenant" && (
         <>
           <Link href="/">Dashboard</Link>
+          <Link href="/ledger">Sheet Ledger</Link>
           <Link href="/rent">Rent</Link>
           <Link href="/expenses">Expenses</Link>
           <Link href="/deposits">Bank</Link>

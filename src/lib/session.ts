@@ -5,7 +5,7 @@ const NAME = "session";
 const DAYS = 7;
 
 function key() {
-  const s = process.env.AUTH_SECRET;
+  const s = process.env.AUTH_SECRET || (process.env.DATABASE_URL ? "" : "an-mansion-local-dev-secret-set-AUTH_SECRET-in-env");
   if (!s || s.length < 32) throw new Error("AUTH_SECRET must be at least 32 characters");
   return new TextEncoder().encode(s);
 }

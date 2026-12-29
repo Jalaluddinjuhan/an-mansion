@@ -11,8 +11,9 @@ const messages: Record<string, string> = {
   prevtenant: "The date must be at least one month after the previous tenant started.",
   nobefore: "There is rent before this date and no earlier tenant to give it to.",
   advancemonth: "A month that would move was paid from advance. Remove that payment first.",
-  saved: "Saved.",
+  saved: "Saved and synced with Accounts.xlsx.",
   created: "Rent created for the month.",
+  "excel-locked": "Saved on the site. Accounts.xlsx could not be updated (Excel may be read-only) — close Excel and refresh to sync the file.",
 };
 
 export function Message({ error, ok }: { error?: string; ok?: string }) {

@@ -1,6 +1,8 @@
+import { isLocalDb } from "@/lib/db";
 import { login } from "../actions";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const local = isLocalDb();
   const { error } = await searchParams;
   return (
     <main className="mx-auto max-w-sm p-8">
@@ -14,6 +16,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             {error === "locked" ? "Too many attempts. Try again in 15 minutes." : "Wrong username or password."}
           </p>
         )}
+        {local && <p className="mt-2 text-sm text-neutral-600">Local sheet mode — log in with <strong>admin</strong> / <strong>admin1234</strong></p>}
       </form>
     </main>
   );

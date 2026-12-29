@@ -1,0 +1,9 @@
+{
+  "rent_rates": [
+    { "unit": "B1", "amount": 11500, "effective_from": "2026-11-01" }
+  ],
+  "unpaid_charges": [
+    { "unit": "B1", "month": "2026-11-01", "type": "rent", "amount": 11500, "note": "auto-unpaid" },
+    { "unit": "B1", "month": "2026-12-01", "type": "rent", "amount": 11500, "note": "auto-unpaid" }
+  ]
+}
